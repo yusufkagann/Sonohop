@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>UdemyMusicHelper</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.yusuf.UdemyMusicHelper</string>
+	<key>CFBundleName</key>
+	<string>Udemy Music Helper</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Udemy Music Helper checks Safari video playback and controls Spotify or Music.</string>
+</dict>
+</plist>
