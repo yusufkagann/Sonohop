@@ -5,11 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>UdemyMusicHelper</string>
+	<string>Sonohop</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.yusuf.UdemyMusicHelper</string>
 	<key>CFBundleName</key>
-	<string>Udemy Music Helper</string>
+	<string>Sonohop</string>
+	<key>CFBundleDisplayName</key>
+	<string>Sonohop</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>LSMinimumSystemVersion</key>
@@ -17,6 +19,6 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Udemy Music Helper checks Safari video playback and controls Spotify or Music.</string>
+	<string>Sonohop checks Safari video playback and controls Spotify or Music.</string>
 </dict>
 </plist>

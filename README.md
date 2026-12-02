@@ -1,4 +1,4 @@
-# Udemy Music Helper for macOS
+# Sonohop for macOS
 
 A SwiftUI menu bar app that watches only the explicitly selected Safari tab and coordinates music with video playback. Choose the tab under **Safari tab to monitor**; videos in other Safari tabs do not affect music. Profile changes are always manual: choose Study, Gaming, or Work from the menu bar.
 
@@ -18,7 +18,7 @@ Use the **Playlist settings** section in the menu bar window to choose a profile
 
 Enable **Safari → Settings → Advanced → Show features for web developers**, then enable **Develop → Allow JavaScript from Apple Events**. On first use, allow the app to control Safari, Spotify, and Music in the macOS Automation permission prompt. The app does not change these settings or install a login item.
 
-The app requires macOS 13 or later. Its Swift source is `UdemyMusicHelperApp.swift`; the media detector, rule engine, and action executor are separate types in that source file for a simple 1.0 distribution. They can be moved into separate source files when the project gains an Xcode project or Swift package.
+The app requires macOS 13 or later. Its Swift source is `SonohopApp.swift`; the media detector, rule engine, and action executor are separate types in that source file for a simple 1.0 distribution. They can be moved into separate source files when the project gains an Xcode project or Swift package.
 
 ## Build from source
 
@@ -28,4 +28,4 @@ Install Xcode Command Line Tools, then run:
 ./build-app.sh
 ```
 
-The script builds a universal app for Apple silicon and Intel Macs, signs it locally with an ad hoc signature, and creates `Udemy Music Helper.app` in this directory. The generated app bundle and legacy launch scripts are excluded from the GitHub source repository; the Swift source, build script, plist, and this README are the project files.
+The script builds a universal app for Apple silicon and Intel Macs, signs it locally with an ad hoc signature, and creates `Sonohop.app` in this directory. The generated app bundle and legacy launch scripts are excluded from the GitHub source repository; the Swift source, build script, plist, and this README are the project files. The bundle identifier stays `local.yusuf.UdemyMusicHelper` so existing saved profiles and playlist settings are retained.

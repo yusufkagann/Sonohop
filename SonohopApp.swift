@@ -203,7 +203,7 @@ private func runAppleScriptDescriptor(_ source: String) async throws -> NSAppleE
         DispatchQueue.global(qos: .utility).async {
             var error: NSDictionary?
             guard let script = NSAppleScript(source: source) else {
-                continuation.resume(throwing: NSError(domain: "UdemyMusicHelper", code: 1))
+                continuation.resume(throwing: NSError(domain: "Sonohop", code: 1))
                 return
             }
             let result = script.executeAndReturnError(&error)
@@ -211,7 +211,7 @@ private func runAppleScriptDescriptor(_ source: String) async throws -> NSAppleE
                 let details = error as? [String: Any]
                 let message = details?[NSAppleScript.errorMessage] as? String
                 continuation.resume(throwing: NSError(
-                    domain: "UdemyMusicHelper.AppleScript",
+                    domain: "Sonohop.AppleScript",
                     code: 1,
                     userInfo: [NSLocalizedDescriptionKey: message ?? "AppleScript command failed."]
                 ))
@@ -446,10 +446,10 @@ final class HelperModel: ObservableObject {
 }
 
 @main
-struct UdemyMusicHelperApp: App {
+struct SonohopApp: App {
     @StateObject private var model = HelperModel()
     var body: some Scene {
-        MenuBarExtra("Udemy Music Helper", systemImage: "music.note") {
+        MenuBarExtra("Sonohop", systemImage: "music.note") {
             MenuBarContent(model: model)
         }
         .menuBarExtraStyle(.window)
@@ -464,7 +464,7 @@ struct MenuBarContent: View {
             HStack(spacing: 8) {
                 Image(systemName: "music.note").font(.title2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Udemy Music Helper").font(.headline)
+                    Text("Sonohop").font(.headline)
                     Text(model.status).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
