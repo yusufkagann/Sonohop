@@ -49,13 +49,11 @@ protocol MediaStateDetecting {
 struct SafariMediaStateDetector: MediaStateDetecting {
     func detect(target: SafariTabTarget?) async -> SafariMediaState {
         guard let target else { return .unavailable }
-        let expectedURL = appleScriptEscaped(target.url)
         let script = #"""
         tell application "Safari"
           if (count of windows) < \#(target.windowIndex) then return "unavailable"
           if (count of tabs of window \#(target.windowIndex)) < \#(target.tabIndex) then return "unavailable"
           set t to tab \#(target.tabIndex) of window \#(target.windowIndex)
-          if URL of t is not "\#(expectedURL)" then return "unavailable"
           set resultText to do JavaScript "(()=>{const vs=[...document.querySelectorAll('video')].filter(v=>v.readyState>0);if(vs.some(v=>!v.paused&&!v.ended))return 'playing';return vs.length?'paused':'none'})()" in t
           return resultText
         end tell
@@ -102,10 +100,6 @@ struct SafariTabCatalog {
             )
         }
     }
-}
-
-private func appleScriptEscaped(_ value: String) -> String {
-    value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
 }
 
 // MARK: - Rule engine
@@ -281,7 +275,7 @@ final class HelperModel: ObservableObject {
 
     var selectedSafariTabIsAvailable: Bool {
         guard let selectedSafariTarget else { return false }
-        return safariTabs.contains { $0.id == selectedSafariTarget.id && $0.url == selectedSafariTarget.url }
+        return safariTabs.contains { $0.id == selectedSafariTarget.id }
     }
 
     func refreshSafariTabs() async {
@@ -297,15 +291,17 @@ final class HelperModel: ObservableObject {
                 return
             }
             guard let saved = selectedSafariTarget else { return }
-            if let sameTab = safariTabs.first(where: { $0.id == saved.id && $0.url == saved.url }) {
-                selectedSafariTarget = sameTab
-                selectedSafariTabID = sameTab.id
-                persistSafariTab(sameTab)
-            } else if let uniqueMatch = safariTabs.first(where: { $0.url == saved.url && $0.title == saved.title }),
+            if let uniqueMatch = safariTabs.first(where: { $0.url == saved.url && $0.title == saved.title }),
                       safariTabs.filter({ $0.url == saved.url && $0.title == saved.title }).count == 1 {
                 selectedSafariTarget = uniqueMatch
                 selectedSafariTabID = uniqueMatch.id
                 persistSafariTab(uniqueMatch)
+            } else if let samePosition = safariTabs.first(where: { $0.id == saved.id }) {
+                // Safari exposes a tab's position but no stable tab ID in its scripting dictionary.
+                // Keep following this position when navigation changes its URL or title.
+                selectedSafariTarget = samePosition
+                selectedSafariTabID = samePosition.id
+                persistSafariTab(samePosition)
             } else {
                 selectedSafariTabID = "stale:\(saved.id)"
             }
@@ -510,7 +506,7 @@ struct MenuBarContent: View {
                 } else if let error = model.safariTabError {
                     Text(error).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 } else if model.selectedSafariTarget != nil && !model.selectedSafariTabIsAvailable {
-                    Text("Saved tab is no longer at the same address. Choose it again from the refreshed list.")
+                    Text("Saved tab could not be matched after reloading. Choose it again from the refreshed list.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
