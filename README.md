@@ -6,7 +6,7 @@ A SwiftUI menu bar app that watches only the explicitly selected Safari tab and 
 
 - When a video in Safari's selected tab is playing, the helper pauses the selected music app.
 - Other Safari tabs are ignored. The selected tab stays monitored when its URL changes; use **Reload tabs** after opening or closing tabs.
-- When that video is paused, the helper resumes the current song at its paused position. It starts the selected playlist only when monitoring first sees an already-paused video or the selected profile changes.
+- When that video is paused, the helper resumes the current song at its paused position. After navigation to a different URL, it waits until the new video has played before treating a paused player as a user pause. It starts the selected playlist when monitoring first sees an already-paused video or the selected profile changes.
 - Pages without a ready video and unavailable Safari state do not change music.
 - Safari identifies tabs by their current window and position in its scripting interface. If tabs are rearranged, use **Reload tabs** and reselect the target if needed.
 - Pause in the menu suspends automation until Resume is selected.

@@ -24,6 +24,11 @@ enum SafariMediaState: Equatable {
     case videoPlaying, videoPaused, noVideo, unavailable
 }
 
+struct SafariMediaObservation {
+    var state: SafariMediaState
+    var url: String?
+}
+
 struct SafariTabTarget: Codable, Equatable, Identifiable {
     var windowIndex: Int
     var tabIndex: Int
@@ -43,30 +48,38 @@ enum PlaybackAction: Equatable {
 // MARK: - Media state detector
 
 protocol MediaStateDetecting {
-    func detect(target: SafariTabTarget?) async -> SafariMediaState
+    func detect(target: SafariTabTarget?) async -> SafariMediaObservation
 }
 
 struct SafariMediaStateDetector: MediaStateDetecting {
-    func detect(target: SafariTabTarget?) async -> SafariMediaState {
-        guard let target else { return .unavailable }
+    func detect(target: SafariTabTarget?) async -> SafariMediaObservation {
+        guard let target else { return SafariMediaObservation(state: .unavailable, url: nil) }
         let script = #"""
         tell application "Safari"
-          if (count of windows) < \#(target.windowIndex) then return "unavailable"
-          if (count of tabs of window \#(target.windowIndex)) < \#(target.tabIndex) then return "unavailable"
+          if (count of windows) < \#(target.windowIndex) then return "unavailable" & linefeed
+          if (count of tabs of window \#(target.windowIndex)) < \#(target.tabIndex) then return "unavailable" & linefeed
           set t to tab \#(target.tabIndex) of window \#(target.windowIndex)
+          set currentURL to URL of t
           set resultText to do JavaScript "(()=>{const vs=[...document.querySelectorAll('video')].filter(v=>v.readyState>0);if(vs.some(v=>!v.paused&&!v.ended))return 'playing';return vs.length?'paused':'none'})()" in t
-          return resultText
+          return resultText & linefeed & currentURL
         end tell
         """#
         do {
-            let result = try await runAppleScript(script).trimmingCharacters(in: .whitespacesAndNewlines)
-            switch result {
-            case "playing": return .videoPlaying
-            case "paused": return .videoPaused
-            case "none": return .noVideo
-            default: return .unavailable
+            let result = try await runAppleScript(script).trimmingCharacters(in: .newlines)
+            let fields = result.components(separatedBy: "\n")
+            guard let mediaResult = fields.first else {
+                return SafariMediaObservation(state: .unavailable, url: nil)
             }
-        } catch { return .unavailable }
+            let url = fields.count > 1 ? fields.dropFirst().joined(separator: "\n") : nil
+            let state: SafariMediaState
+            switch mediaResult {
+            case "playing": state = .videoPlaying
+            case "paused": state = .videoPaused
+            case "none": state = .noVideo
+            default: state = .unavailable
+            }
+            return SafariMediaObservation(state: state, url: url?.isEmpty == true ? nil : url)
+        } catch { return SafariMediaObservation(state: .unavailable, url: nil) }
     }
 }
 
@@ -223,6 +236,8 @@ final class HelperModel: ObservableObject {
             defaults.set(activeProfile.rawValue, forKey: "activeProfile")
             lastMediaState = nil
             lastAction = nil
+            lastObservedURL = nil
+            awaitingPlaybackAfterNavigation = false
             forcePlaylistStart = true
             preparePlaylistEditor(for: activeProfile)
         }
@@ -253,6 +268,8 @@ final class HelperModel: ObservableObject {
     private var timer: Timer?
     private var lastAction: PlaybackAction?
     private var lastMediaState: SafariMediaState?
+    private var lastObservedURL: String?
+    private var awaitingPlaybackAfterNavigation = false
     private var forcePlaylistStart = false
 
     init() {
@@ -317,6 +334,8 @@ final class HelperModel: ObservableObject {
         persistSafariTab(target)
         lastMediaState = nil
         lastAction = nil
+        lastObservedURL = nil
+        awaitingPlaybackAfterNavigation = false
         forcePlaylistStart = true
         safariTabError = nil
     }
@@ -375,6 +394,7 @@ final class HelperModel: ObservableObject {
         if let data = try? JSONEncoder().encode(encoded) { defaults.set(data, forKey: "playlistSelections") }
         lastMediaState = nil
         lastAction = nil
+        awaitingPlaybackAfterNavigation = false
         forcePlaylistStart = true
         editorNotice = "Saved \(profile.rawValue) playlist."
     }
@@ -403,13 +423,31 @@ final class HelperModel: ObservableObject {
             status = "Select a Safari tab to monitor"
             return
         }
-        let mediaState = await detector.detect(target: selectedSafariTarget)
+        let target = selectedSafariTarget
+        let observation = await detector.detect(target: target)
+        guard selectedSafariTarget == target else { return }
         guard !isSuspended else { return }
+        if let observedURL = observation.url {
+            if let lastObservedURL, lastObservedURL != observedURL {
+                // A new page/video can briefly expose no player or a paused player while loading.
+                // Do not interpret that initial state as the user pausing the previous video.
+                awaitingPlaybackAfterNavigation = true
+                lastMediaState = nil
+                lastAction = nil
+            }
+            lastObservedURL = observedURL
+        }
+        let mediaState = observation.state
         switch mediaState {
         case .videoPlaying: status = "Safari video playing"
         case .videoPaused: status = "Safari video paused"
         case .noVideo: status = "No Safari video"
         case .unavailable: status = "Selected Safari tab unavailable (reload tabs and reselect)"
+        }
+        if mediaState == .noVideo || mediaState == .unavailable { return }
+        if awaitingPlaybackAfterNavigation {
+            guard mediaState == .videoPlaying else { return }
+            awaitingPlaybackAfterNavigation = false
         }
         let action = rules.action(
             for: mediaState,
